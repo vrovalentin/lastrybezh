@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#121815">
+  <title>Последний рубеж</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="map.js" defer></script>
+  <script src="art.js" defer></script>
+  <script src="game.js" defer></script>
+</head>
+<body>
+  <div class="shell">
+    <header class="header">
+      <div class="brand"><span class="crest" aria-hidden="true">♜</span><div><h1>Последний рубеж</h1><p>Оборона Северного перевала</p></div></div>
+      <div class="stats" aria-label="Состояние обороны">
+        <div><span class="stat-icon gold" aria-hidden="true">●</span><strong id="gold">180</strong><small>Казна</small></div>
+        <div><span class="stat-icon gold" aria-hidden="true">▣</span><strong id="cargo">0</strong><small>Груз обоза</small></div>
+        <div><span class="stat-icon red" aria-hidden="true">♥</span><strong id="health">1000 / 1000</strong><small>Бастион</small></div>
+        <div><span class="stat-icon green" aria-hidden="true">⚑</span><strong id="wave">1 / 5</strong><small>Волна</small></div>
+      </div>
+    </header>
+    <main class="layout">
+      <section class="field" aria-label="Карта обороны">
+        <div class="field-head"><h2>Северный перевал</h2><div class="playback"><button id="speed" aria-label="Изменить скорость">×1</button><button id="pause" aria-label="Пауза" disabled>Ⅱ</button></div></div>
+        <div class="map" id="map">
+          <canvas id="battlefield" width="1120" height="680" aria-hidden="true"></canvas>
+          <div id="slots"></div>
+          <div class="map-label entrance">Враги идут отсюда</div><div class="map-label fortress">Цитадель</div><div class="map-label courtyard">Двор</div>
+          <div id="overlay" class="overlay" hidden>
+            <section class="modal" role="dialog" aria-modal="true" aria-labelledby="overlay-title">
+              <h2 id="overlay-title"></h2><p id="overlay-text"></p><div id="overlay-actions"></div>
+            </section>
+          </div>
+        </div>
+        <div class="field-foot"><div class="legend"><span><i></i> Слот башни</span><span><i></i> Пост отряда</span><span><i></i> Прикрытие башен</span><span><i></i> Мораль</span></div><div class="field-actions"><button id="show-art" class="quiet">Галерея</button><button id="reset" class="quiet">Начать заново</button></div></div>
+      </section>
+      <aside class="sidebar" aria-label="Управление обороной">
+        <section class="panel orders">
+          <h2 id="order-title">Первая волна</h2>
+          <p class="hint" id="order-text"></p>
+          <button class="primary" id="launch">Начать волну</button>
+        </section>
+        <section class="panel command">
+          <h2 id="command-title">Приказы</h2>
+          <p id="command-text" class="hint"></p>
+          <div class="command-actions">
+            <button id="retreat" class="quiet" hidden>Отойти</button>
+            <button id="raid" class="quiet" hidden>Вылазка</button>
+            <button id="repair" class="quiet" hidden>Пополнить</button>
+          </div>
+        </section>
+        <section class="panel arsenal">
+          <h2>Гарнизон</h2>
+          <p class="hint" id="hint" aria-live="polite"></p>
+          <div class="catalog-switch" aria-label="Каталог">
+            <button class="quiet" id="show-squads" aria-pressed="true">Отряды</button>
+            <button class="quiet" id="show-towers" aria-pressed="false">Башни</button>
+          </div>
+          <div id="catalog"></div>
+        </section>
+      </aside>
+    </main>
+  </div>
+  <dialog id="art-gallery" aria-labelledby="gallery-title">
+    <header class="gallery-head"><h2 id="gallery-title">Галерея перевала</h2><form method="dialog"><button class="quiet">Закрыть</button></form></header>
+    <div id="gallery-content"></div>
+  </dialog>
+</body>
+</html>
