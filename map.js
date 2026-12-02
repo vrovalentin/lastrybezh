@@ -124,12 +124,12 @@ function pine(x, y, size, shade) {
   land.save();
   land.translate(x, y);
   land.scale(size, size);
-  ellipse(land, "#0d1b14a0", 8, -2, 24, 9);
-  land.fillStyle = "#52412b";
+  ellipse(land, "#34583560", 11, 1, 25, 8);
+  land.fillStyle = "#79603e";
   land.fillRect(-3, -15, 6, 17);
   const greens = [
-    ["#162d22", "#2f5038"], ["#1b3427", "#36583c"],
-    ["#223c2a", "#456347"], ["#243c2a", "#4d6240"]
+    ["#376147", "#668f54"], ["#426c4c", "#759b57"],
+    ["#4a7349", "#85a65c"], ["#54794b", "#9ab36a"]
   ][shade];
   for (const [top, width, bottom] of [[-56, 19, -10], [-67, 15, -24], [-76, 11, -41]]) {
     shape(land, greens[0], [[0, top], [width, bottom], [2, bottom + 4], [-width, bottom]]);
@@ -142,10 +142,10 @@ function rock(x, y, scale) {
   land.save();
   land.translate(x, y);
   land.scale(scale, scale);
-  ellipse(land, "#131c17aa", 4, 3, 25, 9);
-  shape(land, "#3a453f", [[-23, 2], [-17, -10], [-5, -15], [15, -12], [24, -2], [17, 8], [-8, 9]]);
-  shape(land, "#677267", [[-23, 2], [-17, -10], [-5, -15], [15, -12], [9, -2], [-11, 5]]);
-  shape(land, "#505c52", [[9, -2], [15, -12], [24, -2], [17, 8], [-8, 9]]);
+  ellipse(land, "#42583b66", 7, 4, 25, 8);
+  shape(land, "#7b8977", [[-23, 2], [-17, -10], [-5, -15], [15, -12], [24, -2], [17, 8], [-8, 9]]);
+  shape(land, "#c1bca4", [[-23, 2], [-17, -10], [-5, -15], [15, -12], [9, -2], [-11, 5]]);
+  shape(land, "#98a48e", [[9, -2], [15, -12], [24, -2], [17, 8], [-8, 9]]);
   land.restore();
 }
 
@@ -158,12 +158,12 @@ function stoneMasonry(points, gradient) {
   const top = Math.max(0, Math.floor(Math.min(...points.map(([, y]) => y))));
   const bottom = Math.min(canvas.height, Math.ceil(Math.max(...points.map(([, y]) => y))));
   for (let y = top, row = 0; y < bottom; y += 13, row++) {
-    land.fillStyle = "#202a2673";
+    land.fillStyle = "#52605557";
     land.fillRect(left, y, right - left, 1);
     for (let x = left + (row % 2) * 9, col = 0; x < right; x += 19, col++) {
-      land.fillStyle = "#28322c5c";
+      land.fillStyle = "#5a67575c";
       land.fillRect(x, y + 1, 1, 12);
-      land.fillStyle = (row * 3 + col * 7) % 5 < 2 ? "#d1c6a936" : "#b2baa31a";
+      land.fillStyle = (row * 3 + col * 7) % 5 < 2 ? "#fff4d850" : "#e7edd635";
       land.fillRect(x + 1, y + 1, 16, 2);
     }
   }
@@ -175,30 +175,30 @@ function drawCurtain(from, to, width) {
   const dx = to.x - x;
   const dy = to.y - y;
   const face = land.createLinearGradient(x, Math.min(y, to.y), x - 30, Math.max(y + height, to.y + to.height));
-  face.addColorStop(0, "#a09e88");
-  face.addColorStop(.62, "#6f7869");
-  face.addColorStop(1, "#454f47");
+  face.addColorStop(0, "#dbd6bf");
+  face.addColorStop(.62, "#b9bba5");
+  face.addColorStop(1, "#8f9c86");
   stoneMasonry([[x, y], [to.x, to.y], [to.x, to.y + to.height], [x, y + height]], face);
-  shape(land, "#3d4b42", [[x, y + height - 13], [to.x, to.y + to.height - 13], [to.x, to.y + to.height], [x, y + height]]);
-  shape(land, "#a7a28a", [[x - width, y - 9], [x, y], [to.x, to.y], [to.x - width, to.y - 9]]);
-  shape(land, "#515b4e", [[x, y], [to.x, to.y], [to.x, to.y + 5], [x, y + 5]]);
+  shape(land, "#6e806c", [[x, y + height - 13], [to.x, to.y + to.height - 13], [to.x, to.y + to.height], [x, y + height]]);
+  shape(land, "#ece2c8", [[x - width, y - 9], [x, y], [to.x, to.y], [to.x - width, to.y - 9]]);
+  shape(land, "#8f9d83", [[x, y], [to.x, to.y], [to.x, to.y + 5], [x, y + 5]]);
 
   const distance = Math.hypot(dx, dy);
   for (let along = 10; along < distance - 8; along += 17) {
     const bx = x + dx * along / distance;
     const by = y + dy * along / distance;
-    land.fillStyle = "#555f51";
+    land.fillStyle = "#9ba28a";
     land.fillRect(bx - 4, by - 6, 9, 9);
-    land.fillStyle = "#b1aa91";
+    land.fillStyle = "#e7ddbf";
     land.fillRect(bx - 4, by - 7, 8, 3);
   }
 }
 
 function drawStonePlatform(x, y, radius) {
   const depth = radius * .36;
-  ellipse(land, "#39493f", x, y + 4, radius + 2, depth + 3);
-  ellipse(land, "#b7b095", x, y, radius + 2, depth + 2);
-  ellipse(land, "#6e7968", x, y - .8, radius - 4, depth - 1.5);
+  ellipse(land, "#7e8b75", x, y + 4, radius + 2, depth + 3);
+  ellipse(land, "#ebe0c3", x, y, radius + 2, depth + 2);
+  ellipse(land, "#adb29a", x, y - .8, radius - 4, depth - 1.5);
   return depth;
 }
 
@@ -206,13 +206,13 @@ function drawRoundTower({ x, y, radius, height }) {
   const base = y + height;
   const foot = radius + height * .045;
   const light = land.createLinearGradient(x - foot, y, x + foot, y + 14);
-  light.addColorStop(0, "#8b9380");
-  light.addColorStop(.33, "#a4a58e");
-  light.addColorStop(.61, "#788578");
-  light.addColorStop(1, "#47584f");
+  light.addColorStop(0, "#c4c6b0");
+  light.addColorStop(.33, "#e0dbc4");
+  light.addColorStop(.61, "#b4bdac");
+  light.addColorStop(1, "#819684");
   const silhouette = [[x - radius, y], [x + radius, y], [x + foot, base - 1], [x + foot * .69, base + 7], [x, base + 11], [x - foot * .72, base + 6], [x - foot, base - 1]];
   stoneMasonry(silhouette, light);
-  shape(land, "#38494256", [[x + radius * .42, y], [x + radius, y], [x + foot, base - 1], [x + foot * .69, base + 7], [x + foot * .28, base + 9]]);
+  shape(land, "#4d67543b", [[x + radius * .42, y], [x + radius, y], [x + foot, base - 1], [x + foot * .69, base + 7], [x + foot * .28, base + 9]]);
   const rim = drawStonePlatform(x, y, radius);
 
   const stones = Math.round(radius / 3) + 1;
@@ -220,9 +220,9 @@ function drawRoundTower({ x, y, radius, height }) {
     const angle = i * Math.PI * 2 / stones;
     const bx = x + Math.cos(angle) * (radius - 1);
     const by = y + Math.sin(angle) * rim;
-    land.fillStyle = "#9d9e89";
+    land.fillStyle = "#c2c2ac";
     land.fillRect(bx - 2.7, by - 7, 5.4, 8);
-    land.fillStyle = "#cec2a2";
+    land.fillStyle = "#f5e8ca";
     land.fillRect(bx - 2.7, by - 8, 5.4, 2);
   }
   for (const offset of [height * .28, height * .51]) {
@@ -245,7 +245,7 @@ function drawBastion() {
   const [back, gate, bend, front] = towers;
   const farEnd = { x: 64, y: -23, height: 151 };
   for (const { x, y, radius, height } of towers) {
-    ellipse(land, "#15251bc4", x + 18, y + height + 5, radius * 1.55, 20);
+    ellipse(land, "#385a3e72", x + 22, y + height + 7, radius * 1.55, 20);
   }
   drawCurtain(farEnd, back, 27);
   drawRoundTower(back);
@@ -258,7 +258,7 @@ function drawBastion() {
   for (const [x, y] of rampartPlatforms) drawStonePlatform(x, y, 28);
 
   const [x, y] = route.at(-1);
-  shape(land, "#8a8062", [[x - 18, y - 10], [x + 26, y - 6], [x + 46, y + 10], [x + 14, y + 17], [x - 9, y + 10]]);
+  shape(land, "#bcac85", [[x - 18, y - 10], [x + 26, y - 6], [x + 46, y + 10], [x + 14, y + 17], [x - 9, y + 10]]);
   arch(x, y - 23, 27, y + 8, "#424b3f");
   arch(x, y - 23, 24, y + 7, "#b4ac8f");
   arch(x, y - 22, 19, y + 7, "#212920");
@@ -279,8 +279,8 @@ function drawBastion() {
 
 function drawCourtyard() {
   const court = [[11, 270], [74, 237], [136, 251], [173, 301], [176, 456], [145, 482], [58, 495], [12, 467]];
-  shape(land, "#343f35", court.map(([x, y]) => [x + 5, y + 7]));
-  shape(land, "#646c56", court);
+  shape(land, "#708669", court.map(([x, y]) => [x + 5, y + 7]));
+  shape(land, "#a2a88a", court);
   land.save();
   land.clip();
   for (let y = 245, row = 0; y < 496; y += 11, row++) {
@@ -301,11 +301,11 @@ function drawCover(g, highlight) {
   for (const point of route.slice(lines.at(-1).waypoint - 1, -1)) g.lineTo(...point);
   g.lineTo(...routePosition(routeLength - 71));
   g.lineWidth = 114;
-  g.strokeStyle = highlight ? "#ffe09858" : "#ffe09832";
+  g.strokeStyle = highlight ? "#a36e3d62" : "#b17b403d";
   g.stroke();
   g.setLineDash([7, 5]);
   g.lineWidth = 2;
-  g.strokeStyle = highlight ? "#fff0b9" : "#fce5ac9e";
+  g.strokeStyle = highlight ? "#fff5d0" : "#795533a3";
   g.stroke();
   g.restore();
 }
@@ -351,9 +351,9 @@ function drawWagon() {
 
 function paintTerrain() {
   const background = land.createLinearGradient(0, 0, canvas.width, canvas.height);
-  background.addColorStop(0, "#22392b");
-  background.addColorStop(.45, "#5a6842");
-  background.addColorStop(1, "#2b4231");
+  background.addColorStop(0, "#c8d59b");
+  background.addColorStop(.43, "#b0c783");
+  background.addColorStop(1, "#8cad72");
   land.fillStyle = background;
   land.fillRect(0, 0, canvas.width, canvas.height);
 
@@ -362,15 +362,21 @@ function paintTerrain() {
     [[509, 0], [960, 0], [960, 204], [859, 180], [730, 118], [650, 100]],
     [[0, 440], [161, 400], [250, 440], [390, 620], [0, 620]],
     [[596, 620], [697, 524], [814, 528], [960, 478], [960, 620]]
-  ]) shape(land, "#203529", points.map(([x, y]) => [mapX(x), y / 620 * canvas.height]));
+  ]) shape(land, "#6c956b66", points.map(([x, y]) => [mapX(x), y / 620 * canvas.height]));
+
+  const sunlight = land.createRadialGradient(480, 150, 30, 480, 210, 520);
+  sunlight.addColorStop(0, "#fff7ba56");
+  sunlight.addColorStop(1, "#fff7ba00");
+  land.fillStyle = sunlight;
+  land.fillRect(0, 0, canvas.width, canvas.height);
 
   for (let i = 0; i < 5000; i++) {
     const x = noise() * canvas.width;
     const y = noise() * canvas.height;
     const spread = noise() * 11 + 1;
-    ellipse(land, i % 3 ? "#9bac7830" : "#10221945", x, y, spread, spread * .29);
+    ellipse(land, i % 3 ? "#f2eab241" : "#537e4a36", x, y, spread, spread * .29);
   }
-  for (const [inset, color] of [[0, "#302c22"], [8, "#64563a"], [22, "#8a7450"], [43, "#9c8359"]]) {
+  for (const [inset, color] of [[0, "#938356"], [8, "#b9a375"], [22, "#d6bc8b"], [43, "#e6cf9e"]]) {
     shape(land, color, roadOutline(roadWidth - inset));
   }
   land.save();
@@ -380,7 +386,7 @@ function paintTerrain() {
     const offsetX = (noise() - .5) * 100;
     const offsetY = (noise() - .5) * 142;
     const width = 1 + noise() * 4;
-    ellipse(land, i % 2 ? "#c1a67755" : "#573d2766", x + offsetX, y + offsetY, width, width * .36);
+    ellipse(land, i % 2 ? "#fff1cb83" : "#94745254", x + offsetX, y + offsetY, width, width * .36);
   }
   land.restore();
 
@@ -404,8 +410,8 @@ function paintTerrain() {
   drawBastion();
   drawWagon();
   const vignette = land.createRadialGradient(canvas.width / 2, canvas.height / 2, 200, canvas.width / 2, canvas.height / 2, 660);
-  vignette.addColorStop(0, "#0e1a1400");
-  vignette.addColorStop(1, "#0e1a14a0");
+  vignette.addColorStop(0, "#3c584000");
+  vignette.addColorStop(1, "#3c584035");
   land.fillStyle = vignette;
   land.fillRect(0, 0, canvas.width, canvas.height);
 }

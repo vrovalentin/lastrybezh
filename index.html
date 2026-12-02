@@ -34,19 +34,30 @@
             </section>
           </div>
         </div>
-        <div class="field-foot"><div class="legend"><span><i></i> Слот башни</span><span><i></i> Пост отряда</span><span><i></i> Прикрытие башен</span><span><i></i> Мораль</span></div><div class="field-actions"><button id="show-art" class="quiet">Галерея</button><button id="reset" class="quiet">Начать заново</button></div></div>
+        <div class="field-foot"><div class="legend"><span><i></i> Слот башни</span><span><i></i> Отряд</span><span><i></i> Прикрытие башен</span><span><i></i> Мораль</span></div><div class="field-actions"><button id="show-art" class="quiet">Галерея</button><button id="reset" class="quiet">Начать заново</button></div></div>
       </section>
       <aside class="sidebar" aria-label="Управление обороной">
         <section class="panel orders">
           <h2 id="order-title">Первая волна</h2>
           <p class="hint" id="order-text"></p>
+          <p class="hint" id="wave-threats" hidden></p>
+          <p class="hint" id="battle-cards" hidden></p>
           <button class="primary" id="launch">Начать волну</button>
+          <button class="quiet hand-toggle" id="show-hand" aria-haspopup="dialog">Карты · 0</button>
         </section>
         <section class="panel command">
           <h2 id="command-title">Приказы</h2>
           <p id="command-text" class="hint"></p>
+          <dl id="squad-stats" class="squad-stats" hidden>
+            <div><dt>Уровень</dt><dd id="squad-level"></dd></div>
+            <div><dt>Опыт</dt><dd id="squad-xp"></dd></div>
+            <div><dt>Пройдено волн</dt><dd id="squad-waves"></dd></div>
+            <div><dt>Снаряжение</dt><dd id="squad-gear"></dd></div>
+          </dl>
           <div class="command-actions">
-            <button id="retreat" class="quiet" hidden>Отойти</button>
+            <button id="attack" class="quiet" hidden>В атаку</button>
+            <button id="hold" class="quiet" hidden>Держать позицию</button>
+            <button id="retreat" class="quiet" hidden>Отступать</button>
             <button id="raid" class="quiet" hidden>Вылазка</button>
             <button id="repair" class="quiet" hidden>Пополнить</button>
           </div>
@@ -66,6 +77,13 @@
   <dialog id="art-gallery" aria-labelledby="gallery-title">
     <header class="gallery-head"><h2 id="gallery-title">Галерея перевала</h2><form method="dialog"><button class="quiet">Закрыть</button></form></header>
     <div id="gallery-content"></div>
+  </dialog>
+  <dialog id="card-hand" aria-labelledby="hand-title">
+    <header class="gallery-head"><h2 id="hand-title">Карты в руке</h2><form method="dialog"><button id="close-hand" class="quiet">Закрыть</button></form></header>
+    <div class="hand-body">
+      <p id="hand-status" class="hint" aria-live="polite"></p>
+      <div id="hand-cards"></div>
+    </div>
   </dialog>
 </body>
 </html>

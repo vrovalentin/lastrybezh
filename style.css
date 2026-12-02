@@ -103,6 +103,7 @@ canvas { width: 100%; height: 100%; display: block; }
   font-size: clamp(15px, 2.2vw, 25px);
 }
 .slot.squad { --slot: var(--green); border-radius: 50%; }
+.slot[hidden] { display: none; }
 .slot.squad.covered { outline: 2px dashed #eccc8f; outline-offset: 3px; }
 .slot.tower { width: clamp(24px, 6.6cqw, 65px); aspect-ratio: 2.55; border-radius: 50%; font-size: clamp(11px, 2.2cqw, 21px); line-height: 1; }
 .slot.tower:not(.illustrated):not(.ready):not(:hover) { background: #232a2566; border-color: #c7b88e; }
@@ -152,6 +153,20 @@ canvas { width: 100%; height: 100%; display: block; }
 .sidebar { width: clamp(242px, 23vw, 312px); flex-shrink: 0; display: grid; gap: 12px; }
 .panel { padding: 15px; }
 .command .hint { min-height: 0; margin-bottom: 7px; }
+.squad-stats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 12px;
+  margin: 8px 0 12px;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: #141c17;
+  font-size: .8rem;
+}
+.squad-stats[hidden] { display: none; }
+.squad-stats dt { color: var(--dim); }
+.squad-stats dd { margin: 2px 0 0; color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; }
 .command-actions, .catalog-switch { display: flex; flex-wrap: wrap; gap: 6px; }
 .catalog-switch { margin: 0 0 8px; }
 .catalog-switch button { flex: 1; }
@@ -256,7 +271,7 @@ canvas.card-icon { width: 100%; height: auto; border-radius: 4px; background: #1
 @media (prefers-reduced-motion: reduce) {
   .upgrade-card { transition: none; }
 }
-#art-gallery {
+#art-gallery, #card-hand {
   width: min(780px, calc(100% - 24px));
   max-height: calc(100% - 24px);
   padding: 0;
@@ -266,7 +281,12 @@ canvas.card-icon { width: 100%; height: auto; border-radius: 4px; background: #1
   color: var(--ink);
   box-shadow: 0 18px 70px #0009;
 }
-#art-gallery::backdrop { background: #0c120ecb; }
+#art-gallery::backdrop, #card-hand::backdrop { background: #0c120ecb; }
+.hand-toggle { width: 100%; margin-top: 7px; }
+.hand-body { padding: 12px 16px 18px; }
+.hand-body .hint { min-height: 0; margin-top: 0; }
+#hand-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 138px), 1fr)); gap: 10px; }
+#hand-cards .upgrade-card { min-height: 185px; }
 .gallery-head {
   position: sticky;
   z-index: 1;
@@ -282,7 +302,7 @@ canvas.card-icon { width: 100%; height: auto; border-radius: 4px; background: #1
 .gallery-head h2 { font-size: clamp(19px, 3.2vw, 27px); }
 #gallery-content { display: grid; gap: 17px; padding: 14px 16px 18px; }
 #gallery-content h3 { margin: 0 0 7px; color: var(--gold); font-family: Georgia, serif; }
-.gallery-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(100px, 1fr)); gap: 8px; }
+.gallery-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(132px, 1fr)); gap: 8px; }
 .gallery-grid figure {
   min-width: 0;
   margin: 0;
@@ -294,6 +314,9 @@ canvas.card-icon { width: 100%; height: auto; border-radius: 4px; background: #1
 }
 .gallery-grid canvas { width: min(100%, 155px); height: auto; margin: 0 auto; }
 .gallery-grid figcaption { padding: 2px 4px 8px; font-size: .875rem; line-height: 1.2; }
+.gallery-grid figcaption small { display: block; margin-top: 5px; }
+#wave-threats, #battle-cards { min-height: 0; }
+#battle-cards { color: #f2d391; }
 @media (max-width: 850px) {
   .layout { display: grid; grid-template-columns: minmax(0, 1fr); }
   .sidebar { width: 100%; grid-template-columns: repeat(2, minmax(0, 1fr)); }
