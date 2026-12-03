@@ -51,17 +51,19 @@ const squadRanks = [
 ];
 const waveExperience = 100;
 const formatExperience = new Intl.NumberFormat("ru-RU");
+const donjon = { name: "Донжон", price: 75, income: 30, detail: "Донжон приносит 30 золота после каждой отбитой волны" };
 
 const ui = Object.fromEntries([
   "gold", "cargo", "health", "wave", "map", "catalog", "hint", "slots", "launch", "speed", "pause", "reset",
   "order-title", "order-text", "overlay", "overlay-title", "overlay-text", "overlay-actions",
-  "command-title", "command-text", "attack", "hold", "retreat", "raid", "repair", "show-squads", "show-towers",
+  "command-title", "command-text", "attack", "hold", "retreat", "raid", "repair", "show-squads", "show-towers", "show-buildings", "donjon-label",
   "show-art", "art-gallery", "gallery-content",
   "show-hand", "card-hand", "close-hand", "hand-status", "hand-cards", "battle-cards", "wave-threats",
   "squad-stats", "squad-level", "squad-xp", "squad-waves", "squad-gear"
 ].map(id => [id, document.getElementById(id)]));
 const slots = [];
 const catalogButtons = new Map();
+const catalogTabs = [["squad", "show-squads"], ["tower", "show-towers"], ["building", "show-buildings"]];
 const income = 60;
 const bastionHp = 1000;
 const gateUpgradeHp = 150;
@@ -86,7 +88,7 @@ function reset() {
     gold: 180, health: bastionHp, maxHealth: bastionHp, wave: 0, phase: "ready", speed: 1, paused: false,
     selected: null, orderSlot: null, category: "squad", hand: [], enemies: [], effects: [], shots: [], blows: [], queue: [], time: 0,
     wagonTime: 0, wagonGuard: null, banked: 0, totalBanked: 0, lostCargo: 0, battleOver: false,
-    towerPower: 1, squadPower: 1, cardEffects: {}, preparedCards: [], uiClock: 0, message: ""
+    towerPower: 1, squadPower: 1, cardEffects: {}, preparedCards: [], hasDonjon: false, uiClock: 0, message: ""
   };
   for (const slot of slots) {
     slot.unit = null;
@@ -164,14 +166,19 @@ function grantExperience(unit, amount) {
 function squadMapPoint(slot) {
   const unit = slot.unit;
   if (!unit || unit.sheltered) {
-    const [x, y] = slot.courtyard;
-    const leaving = unit?.exitTime > 0 ? 1 - unit.exitTime / unit.exitDuration : 0;
-    return [x + (158 - x) * leaving, y + (425 - y) * leaving];
+    if (!unit?.exitTime) return slot.courtyard;
+    const leaving = 1 - unit.exitTime / unit.exitDuration;
+    const inside = [innerGatePoint[0], innerGatePoint[1] - 14];
+    const outside = [gatePoint[0], gatePoint[1] - 14];
+    const [from, to, fraction] = leaving < .65 ? [slot.courtyard, inside, leaving / .65]
+      : [inside, outside, (leaving - .65) / .35];
+    return from.map((coordinate, axis) => coordinate + (to[axis] - coordinate) * fraction);
   }
   const progress = unit.sortie?.progress ?? unit.progress;
   const [x, y] = routePosition(progress);
-  const lane = (slot.number - 1) % 3 - 1;
-  return [x - lane * 15, y + lane * 34 - (unit.sortie ? 20 : 0)];
+  const spread = Math.min(1, (routeLength - progress) / 64);
+  const lane = ((slot.number - 1) % 3 - 1) * spread;
+  return [x - lane * 15, y + lane * 34 - (1 - spread) * 14 - (unit.sortie ? 20 : 0)];
 }
 
 function startDeployment(unit, order) {
@@ -282,7 +289,9 @@ function refresh() {
   ui["battle-cards"].textContent = [...effects, ...(prepared.length ? ["Готовятся: " + prepared.join(", ")] : [])].join(" · ");
   ui["battle-cards"].hidden = !ui["battle-cards"].textContent;
   const chosen = units[state.selected];
-  const hint = state.message || (chosen
+  const hint = state.message || (state.category === "building"
+    ? (state.hasDonjon ? "Донжон построен. Доход за отбитую волну +" + donjon.income + " ●." : "Построить донжон можно до первой волны или между волнами.")
+    : chosen
     ? chosen.name + " · выбери свободное место " + (chosen.kind === "tower" ? "для башни." : "во дворе.")
     : "Обоз даёт 10 золота за 4 секунды на позиции. Груз поступает в казну после возвращения во двор.");
   if (ui.hint.textContent !== hint) ui.hint.textContent = hint;
@@ -293,8 +302,16 @@ function refresh() {
     button.setAttribute("aria-pressed", state.selected === id);
     button.querySelector(".price").classList.toggle("expensive", state.gold < spec.price);
   }
-  ui["show-squads"].setAttribute("aria-pressed", state.category === "squad");
-  ui["show-towers"].setAttribute("aria-pressed", state.category === "tower");
+  for (const [kind, id] of catalogTabs) ui[id].setAttribute("aria-pressed", state.category === kind);
+  const donjonAvailable = state.gold >= donjon.price;
+  donjonButton.hidden = state.category !== "building";
+  donjonButton.disabled = !ready || state.hasDonjon || !donjonAvailable;
+  donjonButton.querySelector("strong").textContent = state.hasDonjon ? "Донжон построен" : "Построить донжон";
+  const donjonPrice = donjonButton.querySelector(".price");
+  donjonPrice.textContent = (state.hasDonjon ? "+" + donjon.income : donjon.price) + " ●";
+  donjonPrice.setAttribute("aria-label", state.hasDonjon ? donjon.income + " золота за волну" : donjon.price + " золота");
+  donjonPrice.classList.toggle("expensive", !state.hasDonjon && !donjonAvailable);
+  ui["donjon-label"].hidden = !state.hasDonjon;
   for (const slot of slots) {
     const unit = slot.unit;
     const isSquad = Boolean(slot.courtyard);
@@ -582,14 +599,16 @@ function finishWave() {
     Object.assign(unit, { cargo: 0, order: "hold", advancing: false, exitTime: 0, sortie: null,
       sheltered: true, recovery: 0, raidCooldown: 0, combatFor: 0 });
   }
-  state.gold += won ? income : 0;
+  const donjonIncome = state.hasDonjon && won ? donjon.income : 0;
+  state.gold += won ? income + donjonIncome : 0;
   state.paused = false;
   state.shots = [];
   state.blows = [];
   state.cardEffects = {};
   state.bounty = 0;
   state.message = "";
-  const summary = (won ? "Доход бастиона +" + income + " ●. " : "") + "Обоз +" + state.banked + " ●." +
+  const summary = (won ? "Доход бастиона +" + income + " ●. " : "") +
+    (donjonIncome ? "Донжон +" + donjonIncome + " ●. " : "") + "Обоз +" + state.banked + " ●." +
     (state.lostCargo ? " Потеряно " + state.lostCargo + " ●." : "");
   if (!won || state.wave === waves.length - 1) {
     state.phase = won ? "won" : "lost";
@@ -642,7 +661,7 @@ function launch() {
   for (const slot of slots) {
     if (!slot.unit) continue;
     slot.unit.cooldown = 0;
-    if (slot.courtyard && slot.unit.hp > 0 && !slot.unit.routed) startDeployment(slot.unit, "guard");
+    if (slot.courtyard && canAttack(slot.unit)) startDeployment(slot.unit, "guard");
   }
   refresh();
 }
@@ -1180,6 +1199,8 @@ function drawActors() {
 function draw() {
   ctx.drawImage(terrain, 0, 0);
   drawCover(ctx, units[state.selected]?.kind === "tower" || Boolean(state.orderSlot && !state.orderSlot.courtyard));
+  ctx.drawImage(citadelLayer, 0, 0);
+  if (state.hasDonjon) paintDonjon(ctx, ...donjonPoint, .58);
   if (state.wagonGuard && !state.battleOver) {
     const { x, y } = lines[0];
     const barY = y - wagonLift + 20;
@@ -1218,10 +1239,12 @@ function artPortrait(id) {
   if (id === "citadel") {
     const { x, y, width, height } = bastionBounds;
     const scale = 100 / height;
-    g.drawImage(terrain, x, y, width, height, (portrait.width - width * scale) / 2, 2, width * scale, 100);
+    g.drawImage(citadelLayer, x, y, width, height, (portrait.width - width * scale) / 2, 2, width * scale, 100);
   } else if (id === "wagon") {
     const { x, y } = lines[0];
     g.drawImage(terrain, x - 66, y - wagonLift - 33, 102, 68, 12, 12, 120, 80);
+  } else if (id === "donjon") {
+    paintDonjon(g, 71, 93, .81);
   } else if (formations[id]) {
     const scale = formations[id].horse ? 1.8 : id === "boss" ? 2 : formations[id].twoColumns ? 1.82 : 2.15;
     paintFormation(g, id, 72, 66, scale, enemies[id] ? -1 : 1);
@@ -1236,7 +1259,7 @@ function fillGallery() {
     ["Гарнизон", Object.entries(units).filter(([, spec]) => spec.kind === "squad")],
     ["Враги", Object.entries(enemies)],
     ["Башни", Object.entries(units).filter(([, spec]) => spec.kind === "tower")],
-    ["Постройки", [["wagon", { name: "Обоз" }], ["citadel", { name: "Цитадель" }]]]
+    ["Постройки", [["wagon", { name: "Обоз" }], ["citadel", { name: "Цитадель" }], ["donjon", donjon]]]
   ];
   for (const [title, entries] of grouped) {
     const section = document.createElement("section");
@@ -1281,12 +1304,16 @@ function addSlot(x, y, number, courtyard = null) {
 
 for (const [index, [x, y]] of towerPositions.entries()) addSlot(x, y, index + 1);
 for (const [index, point] of courtyardPositions.entries()) addSlot(...point, index + 1, point);
+ui.map.querySelector(".courtyard").style.left = (courtyardPositions[0][0] + 24) / canvas.width * 100 + "%";
+ui["donjon-label"].style.left = Math.max(40, donjonPoint[0]) / canvas.width * 100 + "%";
+ui["donjon-label"].style.top = (donjonPoint[1] - 74) / canvas.height * 100 + "%";
 for (const line of lines) {
   const label = document.createElement("div");
   label.className = line.index === 0 ? "map-label line-label wagon" : "map-label line-label";
   label.textContent = line.name;
-  label.style.left = line.x / canvas.width * 100 + "%";
-  label.style.top = (line.y + 55) / canvas.height * 100 + "%";
+  const [x, y] = line === lines.at(-1) ? [gatePoint[0] + 42, gatePoint[1] + 54] : [line.x, line.y + 55];
+  label.style.left = x / canvas.width * 100 + "%";
+  label.style.top = y / canvas.height * 100 + "%";
   ui.map.append(label);
 }
 for (const [id, spec] of Object.entries(units)) {
@@ -1301,7 +1328,16 @@ for (const [id, spec] of Object.entries(units)) {
   catalogButtons.set(id, button);
   ui.catalog.append(button);
 }
-for (const [kind, id] of [["squad", "show-squads"], ["tower", "show-towers"]]) {
+const donjonButton = makeCard(donjon, donjon.price, artPortrait("donjon"));
+donjonButton.addEventListener("click", () => {
+  if (state.phase !== "ready" || state.hasDonjon || state.gold < donjon.price) return;
+  state.gold -= donjon.price;
+  state.hasDonjon = true;
+  state.message = "";
+  refresh();
+});
+ui.catalog.append(donjonButton);
+for (const [kind, id] of catalogTabs) {
   ui[id].addEventListener("click", () => {
     state.category = kind;
     if (units[state.selected]?.kind !== kind) state.selected = null;

@@ -11,16 +11,34 @@ const routeWaypoints = [
   [368, 161], [432, 144], [499, 170], [529, 226], [520, 281],
   [550, 335], [619, 366], [704, 366], [763, 401], [856, 401]
 ];
+const isoAngle = Math.PI / 6;
+const isoCos = Math.cos(isoAngle);
+const isoSin = Math.sin(isoAngle);
+const bastionShift = canvas.width * .10;
+const bastionBow = 134;
+function bastionArc(angle) {
+  return [bastionShift + 83 + bastionBow * Math.cos(angle), 401 + 229 * Math.sin(angle)];
+}
+
+const gateStart = [bastionShift + 274, 373];
+const gateEnd = [bastionShift + 213, 431];
+const gatePoint = gateStart.map((coordinate, axis) => (coordinate + gateEnd[axis]) / 2);
+const innerGatePoint = [bastionShift + 173, 400];
+const donjonPoint = [bastionShift + 62, 306];
 const route = [
   [1150, 478], [1067, 445], [980, 455], [899, 450], [837, 433],
   [788, 378], [738, 370], [681, 409], [595, 440], [547, 459],
-  [505, 476], [460, 493], [408, 503], [350, 496], [281, 483]
+  [505, 476], [461, 461], [419, 436], [390, 418], gatePoint
 ];
 const ctx = canvas.getContext("2d");
 const terrain = document.createElement("canvas");
 terrain.width = canvas.width;
 terrain.height = canvas.height;
 const land = terrain.getContext("2d");
+const citadelLayer = document.createElement("canvas");
+citadelLayer.width = canvas.width;
+citadelLayer.height = canvas.height;
+const citadelArt = citadelLayer.getContext("2d");
 const segments = [];
 let routeLength = 0;
 for (let i = 1; i < route.length; i++) {
@@ -45,16 +63,15 @@ const lines = [
 }));
 const coverStart = lines.at(-1).progress - 80;
 const wagonLift = 88;
-const towers = [
-  { x: 199, y: 117, radius: 39, height: 190 },
-  { x: 268, y: 237, radius: 43.5, height: 247 },
-  { x: 201, y: 456, radius: 58.5, height: 176 },
-  { x: 61, y: 564, radius: 51, height: 143 }
-];
-const rampartPlatforms = [[149, 65], [108, 529]];
-const towerPositions = [rampartPlatforms[0], ...towers.map(({ x, y }) => [x, y]), rampartPlatforms[1]];
-const bastionBounds = { x: 0, y: 0, width: 337, height: canvas.height };
-const courtyardPositions = [290, 365, 440].flatMap(y => [[49, y], [127, y]]);
+const citadelTowers = [-Math.PI / 2, -.91, -.29, .29, .91, Math.PI / 2].map((angle, index) => {
+  const [x, base] = bastionArc(angle);
+  const banner = index === 2 || index === 3;
+  const height = banner ? 128 : 113;
+  return { angle, x, base, y: base - height, height, radius: banner ? 32 : 30, banner };
+});
+const towerPositions = citadelTowers.map(({ x, y }) => [x, y]);
+const bastionBounds = { x: bastionShift + 25, y: 33, width: 258, height: 629 };
+const courtyardPositions = [337, 390, 443].flatMap(y => [[bastionShift + 77, y], [bastionShift + 127, y]]);
 
 function routePosition(distance) {
   const along = Math.min(routeLength, Math.max(0, distance));
@@ -149,147 +166,243 @@ function rock(x, y, scale) {
   land.restore();
 }
 
-function stoneMasonry(points, gradient) {
-  shape(land, gradient, points);
-  land.save();
-  land.clip();
-  const left = Math.floor(Math.min(...points.map(([x]) => x)));
-  const right = Math.ceil(Math.max(...points.map(([x]) => x)));
-  const top = Math.max(0, Math.floor(Math.min(...points.map(([, y]) => y))));
-  const bottom = Math.min(canvas.height, Math.ceil(Math.max(...points.map(([, y]) => y))));
-  for (let y = top, row = 0; y < bottom; y += 13, row++) {
-    land.fillStyle = "#52605557";
-    land.fillRect(left, y, right - left, 1);
-    for (let x = left + (row % 2) * 9, col = 0; x < right; x += 19, col++) {
-      land.fillStyle = "#5a67575c";
-      land.fillRect(x, y + 1, 1, 12);
-      land.fillStyle = (row * 3 + col * 7) % 5 < 2 ? "#fff4d850" : "#e7edd635";
-      land.fillRect(x + 1, y + 1, 16, 2);
+
+const stone = {
+  west: "#999c8b", east: "#b9b59d", cap: "#e9ddbd",
+  walk: "#b6b39a", shade: "#686f62", banner: "#326d76", gold: "#e9bc69"
+};
+
+function citadelShape(color, coordinates) {
+  shape(citadelArt, color, coordinates.map(([x, y, z = 0]) => [x, y - z]));
+}
+
+function towerShell(x, y, width, depth, height) {
+  const base = y + height;
+  citadelArt.beginPath();
+  citadelArt.moveTo(x - width, y);
+  citadelArt.lineTo(x - width, base);
+  citadelArt.ellipse(x, base, width, depth, 0, Math.PI, 0, true);
+  citadelArt.lineTo(x + width, y);
+  citadelArt.ellipse(x, y, width, depth, 0, 0, Math.PI);
+  citadelArt.closePath();
+}
+
+function drawCitadelTower({ x, y, radius, height, banner }) {
+  const width = Math.SQRT2 * isoCos * radius;
+  const depth = Math.SQRT2 * isoSin * radius;
+  const base = y + height;
+  const masonry = citadelArt.createLinearGradient(x - width, y, x + width, y);
+  masonry.addColorStop(0, "#a09d88");
+  masonry.addColorStop(.36, "#ded4b8");
+  masonry.addColorStop(.66, "#b8b69e");
+  masonry.addColorStop(1, "#7b8c7e");
+  ellipse(citadelArt, "#4b665946", x + 14, base + 6, width + 13, depth + 4);
+  citadelArt.save();
+  towerShell(x, y, width, depth, height);
+  citadelArt.fillStyle = masonry;
+  citadelArt.fill();
+  citadelArt.clip();
+
+  for (let offset = 8, row = 0; offset < height; offset += 10, row++) {
+    citadelArt.beginPath();
+    citadelArt.ellipse(x, y + offset, width, depth, 0, 0, Math.PI);
+    citadelArt.strokeStyle = "#565d524a";
+    citadelArt.lineWidth = 1;
+    citadelArt.stroke();
+    for (let angle = .13 + (row % 2) * .2; angle < Math.PI; angle += .39) {
+      const jointX = x + width * Math.cos(angle);
+      const jointY = y + offset + depth * Math.sin(angle);
+      citadelArt.fillStyle = "#515a4c4d";
+      citadelArt.fillRect(jointX, jointY - 9, 1, 9);
     }
   }
-  land.restore();
-}
+  citadelArt.fillStyle = "#5e6c6055";
+  citadelArt.fillRect(x - width, base - 5, width * 2, depth + 8);
+  citadelArt.restore();
 
-function drawCurtain(from, to, width) {
-  const { x, y, height } = from;
-  const dx = to.x - x;
-  const dy = to.y - y;
-  const face = land.createLinearGradient(x, Math.min(y, to.y), x - 30, Math.max(y + height, to.y + to.height));
-  face.addColorStop(0, "#dbd6bf");
-  face.addColorStop(.62, "#b9bba5");
-  face.addColorStop(1, "#8f9c86");
-  stoneMasonry([[x, y], [to.x, to.y], [to.x, to.y + to.height], [x, y + height]], face);
-  shape(land, "#6e806c", [[x, y + height - 13], [to.x, to.y + to.height - 13], [to.x, to.y + to.height], [x, y + height]]);
-  shape(land, "#ece2c8", [[x - width, y - 9], [x, y], [to.x, to.y], [to.x - width, to.y - 9]]);
-  shape(land, "#8f9d83", [[x, y], [to.x, to.y], [to.x, to.y + 5], [x, y + 5]]);
+  for (const [dx, dy] of [[-.43, 42], [.28, 54]]) {
+    const portX = x + width * dx;
+    const portY = y + dy;
+    citadelArt.fillStyle = "#f4e2ba88";
+    citadelArt.fillRect(portX - 3, portY, 6, 18);
+    citadelArt.fillStyle = "#374b45";
+    citadelArt.fillRect(portX - 1.5, portY + 2, 3, 12);
+  }
+  if (banner) {
+    const top = y + depth + 18;
+    shape(citadelArt, "#5c685c58", [[x - 7, top + 2], [x + 13, top + 1],
+      [x + 13, top + 49], [x + 3, top + 44], [x - 7, top + 49]]);
+    shape(citadelArt, stone.banner, [[x - 10, top], [x + 10, top],
+      [x + 10, top + 47], [x, top + 42], [x - 10, top + 47]]);
+    shape(citadelArt, "#77a39875", [[x - 8, top + 1], [x - 4, top + 1], [x - 5, top + 43], [x - 8, top + 45]]);
+    shape(citadelArt, stone.gold, [[x, top + 11], [x + 6, top + 20], [x, top + 29], [x - 6, top + 20]]);
+    citadelArt.fillStyle = "#725e41";
+    citadelArt.fillRect(x - 13, top - 2, 26, 2.5);
+  }
+  ellipse(citadelArt, stone.shade, x, y + 7, width + 3, depth + 2);
+  ellipse(citadelArt, stone.cap, x, y, width + 3, depth + 2);
+  ellipse(citadelArt, "#7f8a78", x, y, width - 5, depth - 4);
+  ellipse(citadelArt, "#d2c8a9", x, y + 1, width - 8, depth - 6);
+  for (const offset of [-9, 0, 9]) {
+    citadelArt.beginPath();
+    citadelArt.moveTo(x - width * .54, y + offset);
+    citadelArt.lineTo(x + width * .54, y + offset);
+    citadelArt.strokeStyle = "#958b7470";
+    citadelArt.stroke();
+  }
 
-  const distance = Math.hypot(dx, dy);
-  for (let along = 10; along < distance - 8; along += 17) {
-    const bx = x + dx * along / distance;
-    const by = y + dy * along / distance;
-    land.fillStyle = "#9ba28a";
-    land.fillRect(bx - 4, by - 6, 9, 9);
-    land.fillStyle = "#e7ddbf";
-    land.fillRect(bx - 4, by - 7, 8, 3);
+  const teeth = 12;
+  for (let i = 0; i < teeth; i++) {
+    const angle = (i + .25) * Math.PI * 2 / teeth + Math.PI;
+    const low = angle - .15;
+    const high = angle + .15;
+    const arcPoint = (at, r, z) => [x + Math.cos(at) * r, y + Math.sin(at) * r * isoSin / isoCos - z];
+    shape(citadelArt, Math.sin(angle) > 0 ? "#9d9c87" : "#b5ae95", [
+      arcPoint(low, width + 3, 0), arcPoint(high, width + 3, 0),
+      arcPoint(high, width + 3, 9), arcPoint(low, width + 3, 9)
+    ]);
+    shape(citadelArt, "#f1e2bd", [
+      arcPoint(low, width + 3, 9), arcPoint(high, width + 3, 9),
+      arcPoint(high, width - 5, 9), arcPoint(low, width - 5, 9)
+    ]);
   }
 }
 
-function drawStonePlatform(x, y, radius) {
-  const depth = radius * .36;
-  ellipse(land, "#7e8b75", x, y + 4, radius + 2, depth + 3);
-  ellipse(land, "#ebe0c3", x, y, radius + 2, depth + 2);
-  ellipse(land, "#adb29a", x, y - .8, radius - 4, depth - 1.5);
-  return depth;
+function stoneArch(g, center, spring, radius, floor) {
+  g.moveTo(center - radius, floor);
+  g.lineTo(center - radius, spring);
+  g.arc(center, spring, radius, Math.PI, 0);
+  g.lineTo(center + radius, floor);
+  g.closePath();
 }
 
-function drawRoundTower({ x, y, radius, height }) {
-  const base = y + height;
-  const foot = radius + height * .045;
-  const light = land.createLinearGradient(x - foot, y, x + foot, y + 14);
-  light.addColorStop(0, "#c4c6b0");
-  light.addColorStop(.33, "#e0dbc4");
-  light.addColorStop(.61, "#b4bdac");
-  light.addColorStop(1, "#819684");
-  const silhouette = [[x - radius, y], [x + radius, y], [x + foot, base - 1], [x + foot * .69, base + 7], [x, base + 11], [x - foot * .72, base + 6], [x - foot, base - 1]];
-  stoneMasonry(silhouette, light);
-  shape(land, "#4d67543b", [[x + radius * .42, y], [x + radius, y], [x + foot, base - 1], [x + foot * .69, base + 7], [x + foot * .28, base + 9]]);
-  const rim = drawStonePlatform(x, y, radius);
-
-  const stones = Math.round(radius / 3) + 1;
-  for (let i = 0; i < stones; i++) {
-    const angle = i * Math.PI * 2 / stones;
-    const bx = x + Math.cos(angle) * (radius - 1);
-    const by = y + Math.sin(angle) * rim;
-    land.fillStyle = "#c2c2ac";
-    land.fillRect(bx - 2.7, by - 7, 5.4, 8);
-    land.fillStyle = "#f5e8ca";
-    land.fillRect(bx - 2.7, by - 8, 5.4, 2);
+function drawGateOpening(span) {
+  const center = span / 2;
+  const spring = -36;
+  const radius = span * .34;
+  citadelArt.beginPath();
+  stoneArch(citadelArt, center, spring, radius + 8, 0);
+  citadelArt.fillStyle = "#ead9b3";
+  citadelArt.fill();
+  citadelArt.beginPath();
+  stoneArch(citadelArt, center, spring, radius, 0);
+  citadelArt.fillStyle = "#34453d";
+  citadelArt.fill();
+  citadelArt.save();
+  citadelArt.clip();
+  citadelArt.fillStyle = "#242f2b";
+  citadelArt.fillRect(center - radius, -72, radius * 1.6, 72);
+  citadelArt.fillStyle = "#8e7860";
+  citadelArt.fillRect(center + radius * .55, -39, radius * .4, 39);
+  citadelArt.fillStyle = "#a38a64";
+  citadelArt.fillRect(center + radius * .65, -37, 1.5, 37);
+  citadelArt.fillRect(center + radius * .83, -36, 1.5, 36);
+  citadelArt.fillStyle = "#c1aa7c";
+  citadelArt.fillRect(center - radius, -4, radius * 2, 4);
+  citadelArt.restore();
+  citadelArt.strokeStyle = "#8e856b";
+  citadelArt.lineWidth = 1;
+  for (let angle = Math.PI; angle <= Math.PI * 2; angle += Math.PI / 8) {
+    citadelArt.beginPath();
+    citadelArt.moveTo(center + Math.cos(angle) * radius, spring + Math.sin(angle) * radius);
+    citadelArt.lineTo(center + Math.cos(angle) * (radius + 8), spring + Math.sin(angle) * (radius + 8));
+    citadelArt.stroke();
   }
-  for (const offset of [height * .28, height * .51]) {
-    arch(x + radius * .12, y + offset, 4.6, y + offset + 13, "#a1a38c");
-    arch(x + radius * .12, y + offset + 2, 2.9, y + offset + 11, "#263730");
+  for (const side of [-1, 1]) {
+    const x = center + side * (radius + 10);
+    ellipse(citadelArt, "#c18f556b", x, -34, 7, 9);
+    ellipse(citadelArt, "#ffd997", x, -35, 2.1, 4);
   }
 }
 
-function arch(x, spring, radius, base, color) {
-  land.fillStyle = color;
-  land.beginPath();
-  land.arc(x, spring, radius, Math.PI, 0);
-  land.lineTo(x + radius, base);
-  land.lineTo(x - radius, base);
-  land.closePath();
-  land.fill();
-}
+function drawCitadelWall(start, end, startHeight, endHeight, gate = false) {
+  const [x, y] = start;
+  const dx = end[0] - x;
+  const dy = end[1] - y;
+  const span = Math.hypot(dx, dy);
+  const thickness = gate ? 39 : 55;
+  const position = (distance, offset, lift = 0) => [
+    x + dx * distance / span - offset,
+    y + dy * distance / span - offset * .31,
+    startHeight + (endHeight - startHeight) * distance / span + lift
+  ];
 
-function drawBastion() {
-  const [back, gate, bend, front] = towers;
-  const farEnd = { x: 64, y: -23, height: 151 };
-  for (const { x, y, radius, height } of towers) {
-    ellipse(land, "#385a3e72", x + 22, y + height + 7, radius * 1.55, 20);
+  citadelArt.save();
+  citadelArt.transform(dx / span, dy / span, 0, 1, x, y);
+  const wallFace = citadelArt.createLinearGradient(0, -Math.max(startHeight, endHeight), 0, 0);
+  wallFace.addColorStop(0, stone.east);
+  wallFace.addColorStop(1, stone.west);
+  shape(citadelArt, wallFace, [[0, 0], [span, 0], [span, -endHeight], [0, -startHeight]]);
+  citadelArt.clip();
+  for (let z = Math.max(startHeight, endHeight) - 6, row = 0; z > 0; z -= 10, row++) {
+    citadelArt.fillStyle = "#66706252";
+    citadelArt.fillRect(0, -z, span, 1);
+    for (let t = 8 + row % 2 * 9; t < span; t += 18) {
+      citadelArt.fillRect(t, -z, 1, Math.min(10, z));
+      citadelArt.fillStyle = "#f7e5b94c";
+      citadelArt.fillRect(t + 1, -z + 1, Math.min(span - t - 1, 13), 1);
+      citadelArt.fillStyle = "#66706252";
+    }
   }
-  drawCurtain(farEnd, back, 27);
-  drawRoundTower(back);
-  drawCurtain(back, gate, 23);
-  drawCurtain(gate, bend, 24);
-  drawRoundTower(gate);
-  drawCurtain(bend, front, 22);
-  drawRoundTower(bend);
-  drawRoundTower(front);
-  for (const [x, y] of rampartPlatforms) drawStonePlatform(x, y, 28);
+  citadelArt.fillStyle = "#777d69";
+  citadelArt.fillRect(0, -7, span, 7);
+  citadelArt.fillStyle = "#f2deb454";
+  citadelArt.fillRect(0, -13, span, 2);
+  shape(citadelArt, "#707a665e", [[0, -startHeight + 6], [span, -endHeight + 6],
+    [span, -endHeight + 12], [0, -startHeight + 12]]);
+  if (gate) drawGateOpening(span);
+  citadelArt.restore();
 
-  const [x, y] = route.at(-1);
-  shape(land, "#bcac85", [[x - 18, y - 10], [x + 26, y - 6], [x + 46, y + 10], [x + 14, y + 17], [x - 9, y + 10]]);
-  arch(x, y - 23, 27, y + 8, "#424b3f");
-  arch(x, y - 23, 24, y + 7, "#b4ac8f");
-  arch(x, y - 22, 19, y + 7, "#212920");
-  land.save();
-  land.clip();
-  land.fillStyle = "#927a54";
-  for (let dx = -16; dx <= 16; dx += 5.5) land.fillRect(x + dx, y - 42, 1.8, 49);
-  for (const dy of [-21, -9, 2]) land.fillRect(x - 19, y + dy, 38, 2);
-  land.restore();
-  for (const dx of [-28, 29]) {
-    const glow = land.createRadialGradient(x + dx, y - 11, 1, x + dx, y - 11, 17);
-    glow.addColorStop(0, "#ffc76a9c");
-    glow.addColorStop(1, "#ffc76a00");
-    ellipse(land, glow, x + dx, y - 11, 17, 17);
-    ellipse(land, "#f9cc79", x + dx, y - 12, 2, 4.5);
+  citadelShape(stone.cap, [position(0, 0), position(span, 0), position(span, thickness), position(0, thickness)]);
+  citadelShape(stone.walk, [position(0, 5), position(span, 5),
+    position(span, thickness - 4), position(0, thickness - 4)]);
+  for (let t = 9; t + 9 < span - 4; t += 18) {
+    citadelShape("#aba18b", [position(t, 0), position(t + 9, 0),
+      position(t + 9, 0, 8), position(t, 0, 8)]);
+    citadelShape(stone.cap, [position(t, 0, 8), position(t + 9, 0, 8), position(t + 9, 5, 8), position(t, 5, 8)]);
   }
 }
 
 function drawCourtyard() {
-  const court = [[11, 270], [74, 237], [136, 251], [173, 301], [176, 456], [145, 482], [58, 495], [12, 467]];
-  shape(land, "#708669", court.map(([x, y]) => [x + 5, y + 7]));
-  shape(land, "#a2a88a", court);
-  land.save();
-  land.clip();
-  for (let y = 245, row = 0; y < 496; y += 11, row++) {
-    for (let x = 11 + (row % 2) * 10, col = 0; x < 176; x += 19, col++) {
-      land.fillStyle = (row + col * 3) % 4 === 0 ? "#a5a38b5c" : "#a7ac8950";
-      land.fillRect(x, y, 16, 8);
+  const court = [[43, 319], [74, 304], [135, 302], [197, 336], [205, 402], [174, 456], [111, 479], [51, 464], [38, 415]];
+  citadelArt.save();
+  citadelArt.translate(bastionShift, 0);
+  citadelArt.save();
+  citadelShape("#b8b393", court);
+  citadelArt.clip();
+  const paving = ["#beba99", "#cec4a0", "#b6b69a", "#c5bb99", "#d1c6a6"];
+  for (let v = 298, row = 0; v <= 480; v += 10, row++) {
+    for (let u = 34 + (row % 2) * 8, col = 0; u < 210; u += 16, col++) {
+      citadelShape(paving[(row * 7 + col * 11) % paving.length],
+        [[u, v], [u + 15, v + 2], [u + 11, v + 11], [u - 4, v + 9]]);
     }
   }
-  land.restore();
+  citadelArt.restore();
+  citadelShape("#d7c7a0", [[173, 400], [211, 385], [264, 386], [274, 414], [203, 419]]);
+  citadelArt.restore();
+}
+
+function drawBastion() {
+  drawCourtyard();
+  const outerWall = angle => {
+    const [x, y] = bastionArc(angle);
+    return [x + 48, y];
+  };
+  for (const [index, tower] of citadelTowers.entries()) {
+    const next = citadelTowers[index + 1];
+    if (!next) break;
+    if (tower.banner && next.banner) {
+      drawCitadelWall(outerWall(tower.angle), gateStart, 112, 104);
+      drawCitadelWall(gateEnd, outerWall(next.angle), 104, 112);
+      continue;
+    }
+    const midpoint = (tower.angle + next.angle) / 2;
+    const height = (tower.height + next.height) / 2 - 14;
+    drawCitadelWall(outerWall(tower.angle), outerWall(midpoint), tower.height - 14, height);
+    drawCitadelWall(outerWall(midpoint), outerWall(next.angle), height, next.height - 14);
+  }
+  for (const tower of citadelTowers) drawCitadelTower(tower);
+  drawCitadelWall(gateStart, gateEnd, 104, 104, true);
 }
 
 function drawCover(g, highlight) {
@@ -396,7 +509,8 @@ function paintTerrain() {
     const x = noise() * (canvas.width + 30) - 15;
     const y = noise() * (canvas.height + 60);
     const dense = y < 109 || y > 565 || (x < 320 && y < 265) || (x > mapX(777) && y > 385);
-    if (roadDistance(x, y) < roadWidth / 2 + 26 || x < bastionBounds.width + 8 ||
+    const byBastion = x > bastionBounds.x - 8 && x < bastionBounds.x + bastionBounds.width + 8;
+    if (roadDistance(x, y) < roadWidth / 2 + 26 || byBastion ||
         (Math.abs(x - wagon.x) < 85 && Math.abs(y - wagon.y + wagonLift - 6) < 48)) continue;
     if (!dense && noise() > .10) continue;
     scenery.push({ x, y, size: .42 + noise() * .7, shade: Math.floor(noise() * 4), stone: i % 7 === 0 });
@@ -406,8 +520,6 @@ function paintTerrain() {
     if (item.stone) rock(item.x, item.y, item.size);
     else pine(item.x, item.y, item.size, item.shade);
   }
-  drawCourtyard();
-  drawBastion();
   drawWagon();
   const vignette = land.createRadialGradient(canvas.width / 2, canvas.height / 2, 200, canvas.width / 2, canvas.height / 2, 660);
   vignette.addColorStop(0, "#3c584000");
@@ -417,3 +529,4 @@ function paintTerrain() {
 }
 
 paintTerrain();
+drawBastion();
